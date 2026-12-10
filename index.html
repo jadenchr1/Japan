@@ -222,6 +222,12 @@ dialog#sdlg{width:min(96vw,900px);background:#fff;color:#000;padding:28px 22px;t
 .pulse{animation:wp 1.4s ease-in-out 3}@keyframes wp{50%{box-shadow:0 0 0 6px rgba(224,69,123,.35)}}
 .picks .pk{padding:6px 14px;border-top:1px solid var(--ln)}.picks summary .ib{margin-left:auto}
 #lbtns{display:block}#lbtns .lrow{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}.lgh{margin-top:8px;font-size:13px}.pass{color:#1a8f4c}.pass.no{color:var(--mu)}
+
+.steps{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:0}
+.steps li+li{margin:20px 0 0}
+.steps li+li::before{content:'↓';left:12px;top:-20px;line-height:20px}
+.steps .sd{display:block;color:var(--mu);font-size:13px;font-weight:400;line-height:1.45;margin-top:2px}
+.sr .s-d{grid-column:1/-1;width:100%;background:var(--bg);color:var(--tx);border:1px solid var(--ln);border-radius:8px;padding:8px 10px;font:inherit;resize:vertical}
 </style></head>
 <body>
 <header>
@@ -668,9 +674,10 @@ function delArea(){if(!EA)return;const n=ST.places.filter(p=>p.area===EA).length
   if(confirm('Delete “'+EA+'”'+(n?' and its '+n+' place'+(n>1?'s':''):'')+'?')){ST.places=ST.places.filter(p=>p.area!==EA);ST.areas=ST.areas.filter(a=>a.n!==EA);if(S.area===EA)S.area='';save();$('#adlg').close();refreshAll()}}
 
 /* ---------- Day routes ---------- */
-function drawDays(){$('#days').innerHTML=ST.days.map(d=>`<div class="card"><div class="ch"><h3>${esc(d.title)}</h3><button class="ib" onclick="editDay('${d.id}')">✎ Edit</button></div>${d.steps.length?`<ol class="steps">${d.steps.map(s=>`<li>${esc(s.t)}${s.w?`<small>${s.w}</small>`:''}${s.h?`<span class="hb" title="Opening hours">🕐 ${esc(s.h)}</span>`:''}</li>`).join('')}</ol>`:'<p class="mu">No stops yet. Tap Edit to add some.</p>'}${d.links.length?`<div class="lk">${d.links.map(l=>`<a href="${esc(l[1])}" target="_blank" rel="noopener">${esc(l[0])} ↗</a>`).join('')}</div>`:''}</div>`).join('')
+function drawDays(){$('#days').innerHTML=ST.days.map(d=>`<div class="card"><div class="ch"><h3>${esc(d.title)}</h3><button class="ib" onclick="editDay('${d.id}')">✎ Edit</button></div>${d.steps.length?`<ol class="steps">${d.steps.map(s=>`<li>${esc(s.t)}${s.w?`<small>${s.w}</small>`:''}${s.h?`<span class="hb" title="Opening hours">🕐 ${esc(s.h)}</span>`:''}${s.d||placeDesc(s.t)?`<span class="sd">${esc(s.d||placeDesc(s.t))}</span>`:''}</li>`).join('')}</ol>`:'<p class="mu">No stops yet. Tap Edit to add some.</p>'}${d.links.length?`<div class="lk">${d.links.map(l=>`<a href="${esc(l[1])}" target="_blank" rel="noopener">${esc(l[0])} ↗</a>`).join('')}</div>`:''}</div>`).join('')
  +`<div class="card"><div class="ch"><h3>Route tip</h3><button class="ib" onclick="editTip()">✎ Edit</button></div>${ST.tip?`<p>${esc(ST.tip)}</p>`:'<p class="mu">No tip yet.</p>'}</div>`}
-const stepRow=s=>`<div class="sr"><input class="s-t" type="text" list="dl-pl" value="${esc(s.t)}" placeholder="e.g. Asakusa, Senso-ji"><select class="s-w">${['','Morning','Afternoon','Evening'].map(w=>`<option value="${w}" ${w===s.w?'selected':''}>${w||'Any time'}</option>`).join('')}</select><span><button type="button" class="ib" onclick="mv(this,-1)" title="Move up">↑</button><button type="button" class="ib" onclick="mv(this,1)" title="Move down">↓</button><button type="button" class="ib" onclick="this.closest('.sr').remove()" title="Remove">✕</button></span><input class="s-h" type="text" value="${esc(s.h||'')}" placeholder="🕐 Opening hours, e.g. 10:00 – 21:00 (fills in from the Places list)"></div>`;
+const placeDesc=t=>{for(const x of [t,...String(t||'').split(/[,·]/).reverse()]){const k=norm(x);if(!k)continue;const p=ST.places.find(p=>p.rm&&norm(p.name)===k);if(p)return p.rm}return''};
+const stepRow=s=>`<div class="sr"><input class="s-t" type="text" list="dl-pl" value="${esc(s.t)}" placeholder="e.g. Asakusa, Senso-ji"><select class="s-w">${['','Morning','Afternoon','Evening'].map(w=>`<option value="${w}" ${w===s.w?'selected':''}>${w||'Any time'}</option>`).join('')}</select><span><button type="button" class="ib" onclick="mv(this,-1)" title="Move up">↑</button><button type="button" class="ib" onclick="mv(this,1)" title="Move down">↓</button><button type="button" class="ib" onclick="this.closest('.sr').remove()" title="Remove">✕</button></span><input class="s-h" type="text" value="${esc(s.h||'')}" placeholder="🕐 Opening hours, e.g. 10:00 – 21:00 (fills in from the Places list)"><textarea class="s-d" rows="2" data-auto="${esc(placeDesc(s.t))}" placeholder="Description (fills in from the Places list)">${esc(s.d||placeDesc(s.t))}</textarea></div>`;
 const linkRow=l=>`<div class="lr"><input class="l-n" type="text" value="${esc(l[0])}" placeholder="Label"><input class="l-u" type="text" value="${esc(l[1])}" placeholder="https://…"><button type="button" class="ib" onclick="this.closest('.lr').remove()" title="Remove">✕</button></div>`;
 function mv(b,d){const r=b.closest('.sr'),t=d<0?r.previousElementSibling:r.nextElementSibling;if(t)d<0?r.parentNode.insertBefore(r,t):r.parentNode.insertBefore(t,r)}
 function addStep(){$('#d-steps').insertAdjacentHTML('beforeend',stepRow({t:'',w:'',h:''}));const i=$('#d-steps').querySelectorAll('.s-t');i[i.length-1].focus()}
@@ -682,12 +689,12 @@ function editDay(id){ED=id||null;const d=id?ST.days.find(x=>x.id===id):{title:''
  $('#d-steps').innerHTML=d.steps.map(stepRow).join('');$('#d-links').innerHTML=d.links.map(linkRow).join('');
  $('#ddel').hidden=!id;$('#ddlg').showModal()}
 function saveDay(e){e.preventDefault();
- const steps=[...document.querySelectorAll('#d-steps .sr')].map(r=>({t:r.querySelector('.s-t').value.trim(),w:r.querySelector('.s-w').value,h:r.querySelector('.s-h').value.trim()})).filter(s=>s.t);
+ const steps=[...document.querySelectorAll('#d-steps .sr')].map(r=>({t:r.querySelector('.s-t').value.trim(),w:r.querySelector('.s-w').value,h:r.querySelector('.s-h').value.trim(),d:r.querySelector('.s-d').value.trim()})).map(s=>(s.d===placeDesc(s.t).trim()&&(s.d=''),s)).filter(s=>s.t);
  const links=[...document.querySelectorAll('#d-links .lr')].map(r=>{let u=r.querySelector('.l-u').value.trim(),n=r.querySelector('.l-n').value.trim();if(u&&!/^https?:\/\//i.test(u))u='https://'+u;return[n||u,u]}).filter(l=>l[1]);
  const d={id:ED||uid(),title:$('#d-title').value.trim()||'Plan '+(ST.days.length+(ED?0:1)),steps,links};
  if(ED)ST.days[ST.days.findIndex(x=>x.id===ED)]=d;else ST.days.push(d);
  save();$('#ddlg').close();drawDays();return false}
-document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matches('#d-steps .s-t'))return;const h=t.closest('.sr').querySelector('.s-h');if(h.value.trim())return;const k=t.value.trim().toLowerCase(),p=ST.places.find(x=>x.name.trim().toLowerCase()===k&&x.hrs);if(p)h.value=p.hrs});
+document.addEventListener('change',e=>{const t=e.target;if(!t.matches||!t.matches('#d-steps .s-t'))return;const x=t.closest('.sr').querySelector('.s-d'),n=placeDesc(t.value);if(!x.value.trim()||x.value===x.dataset.auto)x.value=n;x.dataset.auto=n;const h=t.closest('.sr').querySelector('.s-h');if(h.value.trim())return;const k=t.value.trim().toLowerCase(),p=ST.places.find(x=>x.name.trim().toLowerCase()===k&&x.hrs);if(p)h.value=p.hrs});
 function delDay(){if(ED&&confirm('Delete this whole day plan?')){ST.days=ST.days.filter(x=>x.id!==ED);save();$('#ddlg').close();drawDays()}}
 function editTip(){$('#t-text').value=ST.tip||'';$('#tdlg').showModal()}
 function saveTip(e){e.preventDefault();ST.tip=$('#t-text').value.trim();save();$('#tdlg').close();drawDays();return false}
